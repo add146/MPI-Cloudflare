@@ -1,4 +1,4 @@
-import { mysqlTable, varchar, text, timestamp, decimal, boolean, date, json, mysqlEnum } from 'drizzle-orm/mysql-core';
+import { sqliteTable, text, integer, real } from 'drizzle-orm/sqlite-core';
 import { relations } from 'drizzle-orm';
 import { outlets, users } from './core';
 
@@ -6,16 +6,16 @@ import { outlets, users } from './core';
 // CHART OF ACCOUNTS (COA)
 // ===============================
 
-export const accounts = mysqlTable('accounts', {
-    id: varchar('id', { length: 36 }).primaryKey().$defaultFn(() => crypto.randomUUID()),
-    outletId: varchar('outlet_id', { length: 36 }).notNull(),
-    code: varchar('code', { length: 10 }).notNull(),
-    name: varchar('name', { length: 100 }).notNull(),
-    type: mysqlEnum('type', ['asset', 'liability', 'equity', 'revenue', 'expense']).notNull(),
-    parentId: varchar('parent_id', { length: 36 }),
-    isSystem: boolean('is_system').default(false),
-    balance: decimal('balance', { precision: 15, scale: 2 }).default('0'),
-    createdAt: timestamp('created_at').defaultNow(),
+export const accounts = sqliteTable('accounts', {
+    id: text('id').primaryKey().$defaultFn(() => crypto.randomUUID()),
+    outletId: text('outlet_id').notNull(),
+    code: text('code').notNull(),
+    name: text('name').notNull(),
+    type: text('type', { enum: ['asset', 'liability', 'equity', 'revenue', 'expense'] }).notNull(),
+    parentId: text('parent_id'),
+    isSystem: integer('is_system', { mode: 'boolean' }).default(false),
+    balance: real('balance').default(0),
+    createdAt: integer('created_at', { mode: 'timestamp' }).$defaultFn(() => new Date()),
 });
 
 export const accountsRelations = relations(accounts, ({ one }) => ({
@@ -26,14 +26,14 @@ export const accountsRelations = relations(accounts, ({ one }) => ({
 // JOURNAL ENTRIES
 // ===============================
 
-export const journalEntries = mysqlTable('journal_entries', {
-    id: varchar('id', { length: 36 }).primaryKey().$defaultFn(() => crypto.randomUUID()),
-    outletId: varchar('outlet_id', { length: 36 }).notNull(),
-    entryDate: date('entry_date').notNull(),
-    reference: varchar('reference', { length: 50 }),
+export const journalEntries = sqliteTable('journal_entries', {
+    id: text('id').primaryKey().$defaultFn(() => crypto.randomUUID()),
+    outletId: text('outlet_id').notNull(),
+    entryDate: text('entry_date').notNull(), // ISO date string YYYY-MM-DD
+    reference: text('reference'),
     description: text('description'),
-    createdBy: varchar('created_by', { length: 36 }),
-    createdAt: timestamp('created_at').defaultNow(),
+    createdBy: text('created_by'),
+    createdAt: integer('created_at', { mode: 'timestamp' }).$defaultFn(() => new Date()),
 });
 
 export const journalEntriesRelations = relations(journalEntries, ({ one, many }) => ({
@@ -46,12 +46,12 @@ export const journalEntriesRelations = relations(journalEntries, ({ one, many })
 // JOURNAL LINES
 // ===============================
 
-export const journalLines = mysqlTable('journal_lines', {
-    id: varchar('id', { length: 36 }).primaryKey().$defaultFn(() => crypto.randomUUID()),
-    entryId: varchar('entry_id', { length: 36 }).notNull(),
-    accountId: varchar('account_id', { length: 36 }).notNull(),
-    debit: decimal('debit', { precision: 15, scale: 2 }).default('0'),
-    credit: decimal('credit', { precision: 15, scale: 2 }).default('0'),
+export const journalLines = sqliteTable('journal_lines', {
+    id: text('id').primaryKey().$defaultFn(() => crypto.randomUUID()),
+    entryId: text('entry_id').notNull(),
+    accountId: text('account_id').notNull(),
+    debit: real('debit').default(0),
+    credit: real('credit').default(0),
 });
 
 export const journalLinesRelations = relations(journalLines, ({ one }) => ({
@@ -63,14 +63,14 @@ export const journalLinesRelations = relations(journalLines, ({ one }) => ({
 // REPORT SNAPSHOTS (for Excel Export)
 // ===============================
 
-export const reportSnapshots = mysqlTable('report_snapshots', {
-    id: varchar('id', { length: 36 }).primaryKey().$defaultFn(() => crypto.randomUUID()),
-    outletId: varchar('outlet_id', { length: 36 }).notNull(),
-    reportType: mysqlEnum('report_type', ['balance_sheet', 'profit_loss']).notNull(),
-    periodStart: date('period_start').notNull(),
-    periodEnd: date('period_end').notNull(),
-    data: json('data').notNull(),
-    createdAt: timestamp('created_at').defaultNow(),
+export const reportSnapshots = sqliteTable('report_snapshots', {
+    id: text('id').primaryKey().$defaultFn(() => crypto.randomUUID()),
+    outletId: text('outlet_id').notNull(),
+    reportType: text('report_type', { enum: ['balance_sheet', 'profit_loss'] }).notNull(),
+    periodStart: text('period_start').notNull(), // ISO date string YYYY-MM-DD
+    periodEnd: text('period_end').notNull(), // ISO date string YYYY-MM-DD
+    data: text('data', { mode: 'json' }).notNull(),
+    createdAt: integer('created_at', { mode: 'timestamp' }).$defaultFn(() => new Date()),
 });
 
 export const reportSnapshotsRelations = relations(reportSnapshots, ({ one }) => ({

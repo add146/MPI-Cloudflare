@@ -1,16 +1,13 @@
-import { drizzle } from 'drizzle-orm/mysql2';
-import mysql from 'mysql2/promise';
+import { drizzle as drizzleD1 } from 'drizzle-orm/d1';
 import * as schema from './schema';
 
-// Create connection pool
-const connectionString = process.env.DATABASE_URL!;
-const pool = mysql.createPool(connectionString);
-
-// Create database instance
-export const db = drizzle(pool, { schema, mode: 'default' });
+// Factory function to create database instance with D1 binding
+export function createDb(d1: D1Database) {
+    return drizzleD1(d1, { schema });
+}
 
 // Export schema
 export * from './schema';
 
 // Export types
-export type Database = typeof db;
+export type Database = ReturnType<typeof createDb>;

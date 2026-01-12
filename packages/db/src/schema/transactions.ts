@@ -1,4 +1,4 @@
-import { mysqlTable, varchar, text, timestamp, decimal, int, boolean, mysqlEnum } from 'drizzle-orm/mysql-core';
+import { sqliteTable, text, integer, real } from 'drizzle-orm/sqlite-core';
 import { relations } from 'drizzle-orm';
 import { outlets, employees } from './core';
 import { priceLevels, products, bundles } from './catalog';
@@ -7,59 +7,59 @@ import { priceLevels, products, bundles } from './catalog';
 // PAYMENT METHODS
 // ===============================
 
-export const paymentMethods = mysqlTable('payment_methods', {
-    id: varchar('id', { length: 36 }).primaryKey().$defaultFn(() => crypto.randomUUID()),
-    outletId: varchar('outlet_id', { length: 36 }).notNull(),
-    name: varchar('name', { length: 50 }).notNull(),
-    type: varchar('type', { length: 50 }),
-    isActive: boolean('is_active').default(true),
-    createdAt: timestamp('created_at').defaultNow(),
+export const paymentMethods = sqliteTable('payment_methods', {
+    id: text('id').primaryKey().$defaultFn(() => crypto.randomUUID()),
+    outletId: text('outlet_id').notNull(),
+    name: text('name').notNull(),
+    type: text('type'),
+    isActive: integer('is_active', { mode: 'boolean' }).default(true),
+    createdAt: integer('created_at', { mode: 'timestamp' }).$defaultFn(() => new Date()),
 });
 
 // ===============================
 // SHIFTS
 // ===============================
 
-export const shifts = mysqlTable('shifts', {
-    id: varchar('id', { length: 36 }).primaryKey().$defaultFn(() => crypto.randomUUID()),
-    outletId: varchar('outlet_id', { length: 36 }).notNull(),
-    employeeId: varchar('employee_id', { length: 36 }).notNull(),
-    startTime: timestamp('start_time').notNull(),
-    endTime: timestamp('end_time'),
-    cashStart: decimal('cash_start', { precision: 15, scale: 2 }).default('0'),
-    cashEnd: decimal('cash_end', { precision: 15, scale: 2 }),
+export const shifts = sqliteTable('shifts', {
+    id: text('id').primaryKey().$defaultFn(() => crypto.randomUUID()),
+    outletId: text('outlet_id').notNull(),
+    employeeId: text('employee_id').notNull(),
+    startTime: integer('start_time', { mode: 'timestamp' }).notNull(),
+    endTime: integer('end_time', { mode: 'timestamp' }),
+    cashStart: real('cash_start').default(0),
+    cashEnd: real('cash_end'),
     notes: text('notes'),
-    createdAt: timestamp('created_at').defaultNow(),
+    createdAt: integer('created_at', { mode: 'timestamp' }).$defaultFn(() => new Date()),
 });
 
 // ===============================
 // TRANSACTIONS
 // ===============================
 
-export const transactions = mysqlTable('transactions', {
-    id: varchar('id', { length: 36 }).primaryKey().$defaultFn(() => crypto.randomUUID()),
-    outletId: varchar('outlet_id', { length: 36 }).notNull(),
-    employeeId: varchar('employee_id', { length: 36 }),
-    customerId: varchar('customer_id', { length: 36 }),
-    shiftId: varchar('shift_id', { length: 36 }),
+export const transactions = sqliteTable('transactions', {
+    id: text('id').primaryKey().$defaultFn(() => crypto.randomUUID()),
+    outletId: text('outlet_id').notNull(),
+    employeeId: text('employee_id'),
+    customerId: text('customer_id'),
+    shiftId: text('shift_id'),
 
-    orderNumber: varchar('order_number', { length: 50 }),
+    orderNumber: text('order_number'),
 
-    subtotal: decimal('subtotal', { precision: 15, scale: 2 }).notNull(),
-    taxAmount: decimal('tax_amount', { precision: 15, scale: 2 }).default('0'),
-    discountAmount: decimal('discount_amount', { precision: 15, scale: 2 }).default('0'),
-    total: decimal('total', { precision: 15, scale: 2 }).notNull(),
+    subtotal: real('subtotal').notNull(),
+    taxAmount: real('tax_amount').default(0),
+    discountAmount: real('discount_amount').default(0),
+    total: real('total').notNull(),
 
-    appliedLevelId: varchar('applied_level_id', { length: 36 }),
-    pointsEarned: int('points_earned').default(0),
+    appliedLevelId: text('applied_level_id'),
+    pointsEarned: integer('points_earned').default(0),
 
-    paymentMethodId: varchar('payment_method_id', { length: 36 }),
-    paymentStatus: mysqlEnum('payment_status', ['pending', 'paid', 'refunded']).default('pending'),
-    paidAmount: decimal('paid_amount', { precision: 15, scale: 2 }),
-    changeAmount: decimal('change_amount', { precision: 15, scale: 2 }),
+    paymentMethodId: text('payment_method_id'),
+    paymentStatus: text('payment_status', { enum: ['pending', 'paid', 'refunded'] }).default('pending'),
+    paidAmount: real('paid_amount'),
+    changeAmount: real('change_amount'),
 
     notes: text('notes'),
-    createdAt: timestamp('created_at').defaultNow(),
+    createdAt: integer('created_at', { mode: 'timestamp' }).$defaultFn(() => new Date()),
 });
 
 export const transactionsRelations = relations(transactions, ({ one, many }) => ({
@@ -74,15 +74,15 @@ export const transactionsRelations = relations(transactions, ({ one, many }) => 
 // TRANSACTION ITEMS
 // ===============================
 
-export const transactionItems = mysqlTable('transaction_items', {
-    id: varchar('id', { length: 36 }).primaryKey().$defaultFn(() => crypto.randomUUID()),
-    transactionId: varchar('transaction_id', { length: 36 }).notNull(),
-    productId: varchar('product_id', { length: 36 }),
-    bundleId: varchar('bundle_id', { length: 36 }),
-    quantity: decimal('quantity', { precision: 10, scale: 3 }).notNull(),
-    unitPrice: decimal('unit_price', { precision: 15, scale: 2 }).notNull(),
-    subtotal: decimal('subtotal', { precision: 15, scale: 2 }).notNull(),
-    costPrice: decimal('cost_price', { precision: 15, scale: 2 }),
+export const transactionItems = sqliteTable('transaction_items', {
+    id: text('id').primaryKey().$defaultFn(() => crypto.randomUUID()),
+    transactionId: text('transaction_id').notNull(),
+    productId: text('product_id'),
+    bundleId: text('bundle_id'),
+    quantity: real('quantity').notNull(),
+    unitPrice: real('unit_price').notNull(),
+    subtotal: real('subtotal').notNull(),
+    costPrice: real('cost_price'),
     notes: text('notes'),
 });
 

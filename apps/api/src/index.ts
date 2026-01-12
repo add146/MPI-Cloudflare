@@ -1,51 +1,70 @@
-import 'dotenv/config';
-import { serve } from '@hono/node-server';
 import { Hono } from 'hono';
 import { cors } from 'hono/cors';
 import { logger } from 'hono/logger';
+import { createDb } from '@mpi/db';
 
 // Import routes
-import { authRoutes } from './routes/auth';
-import { productsRoutes } from './routes/products';
-import { rawMaterialsRoutes } from './routes/raw-materials';
-import { customersRoutes } from './routes/customers';
-import { priceLevelsRoutes } from './routes/price-levels';
-import { bundlesRoutes } from './routes/bundles';
-import { recipesRoutes } from './routes/recipes';
-import { transactionsRoutes } from './routes/transactions';
-import { reportsRoutes } from './routes/reports';
+import { createAuthRoutes } from './routes/auth';
+import { createProductsRoutes } from './routes/products';
+import { createRawMaterialsRoutes } from './routes/raw-materials';
+import { createCustomersRoutes } from './routes/customers';
+import { createPriceLevelsRoutes } from './routes/price-levels';
+import { createBundlesRoutes } from './routes/bundles';
+import { createRecipesRoutes } from './routes/recipes';
+import { createTransactionsRoutes } from './routes/transactions';
+import { createReportsRoutes } from './routes/reports';
 
-const app = new Hono();
+// Environment type definitions for Cloudflare Workers
+export type Env = {
+    DB: D1Database;
+    R2: R2Bucket;
+    JWT_SECRET: string;
+    ENVIRONMENT: string;
+};
+
+// Variables type (extends context with db instance)
+export type Variables = {
+    db: ReturnType<typeof createDb>;
+};
+
+const app = new Hono<{ Bindings: Env; Variables: Variables }>();
 
 // Middleware
 app.use('*', logger());
 app.use('*', cors({
-    origin: ['http://localhost:5173', 'http://localhost:3000', 'https://mpi.khibroh.com'],
+    origin: '*',
     credentials: true,
 }));
+
+// Inject database instance into context
+app.use('*', async (c, next) => {
+    const db = createDb(c.env.DB);
+    c.set('db', db);
+    await next();
+});
 
 // Health check
 app.get('/', (c) => c.json({
     status: 'ok',
     name: 'MPI API',
     version: '1.0.0',
-    mode: 'production',
-    database: process.env.DATABASE_URL ? 'connected' : 'not configured',
+    mode: c.env.ENVIRONMENT || 'production',
+    runtime: 'Cloudflare Workers',
     timestamp: new Date().toISOString()
 }));
 
 app.get('/api/health', (c) => c.json({ status: 'ok', timestamp: new Date().toISOString() }));
 
 // Mount routes
-app.route('/api/auth', authRoutes);
-app.route('/api/products', productsRoutes);
-app.route('/api/raw-materials', rawMaterialsRoutes);
-app.route('/api/customers', customersRoutes);
-app.route('/api/price-levels', priceLevelsRoutes);
-app.route('/api/bundles', bundlesRoutes);
-app.route('/api/recipes', recipesRoutes);
-app.route('/api/transactions', transactionsRoutes);
-app.route('/api/reports', reportsRoutes);
+app.route('/api/auth', createAuthRoutes());
+app.route('/api/products', createProductsRoutes());
+app.route('/api/raw-materials', createRawMaterialsRoutes());
+app.route('/api/customers', createCustomersRoutes());
+app.route('/api/price-levels', createPriceLevelsRoutes());
+app.route('/api/bundles', createBundlesRoutes());
+app.route('/api/recipes', createRecipesRoutes());
+app.route('/api/transactions', createTransactionsRoutes());
+app.route('/api/reports', createReportsRoutes());
 
 // 404 handler
 app.notFound((c) => c.json({ error: 'Not Found' }, 404));
@@ -56,15 +75,5 @@ app.onError((err, c) => {
     return c.json({ error: err.message || 'Internal Server Error' }, 500);
 });
 
-// Start server
-const port = parseInt(process.env.PORT || '3005');
-
-console.log(`🚀 MPI API Server running on http://localhost:${port}`);
-console.log(`📦 Database: ${process.env.DATABASE_URL ? 'MySQL Connected' : 'Not configured'}`);
-
-serve({
-    fetch: app.fetch,
-    port,
-});
-
+// Export for Cloudflare Workers
 export default app;

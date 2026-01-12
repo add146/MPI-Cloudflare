@@ -1,4 +1,4 @@
-import { mysqlTable, varchar, text, timestamp, boolean, decimal, int } from 'drizzle-orm/mysql-core';
+import { sqliteTable, text, integer, real } from 'drizzle-orm/sqlite-core';
 import { relations } from 'drizzle-orm';
 import { outlets, categories, brands, suppliers } from './core';
 
@@ -6,20 +6,20 @@ import { outlets, categories, brands, suppliers } from './core';
 // RAW MATERIALS (Bahan Baku)
 // ===============================
 
-export const rawMaterials = mysqlTable('raw_materials', {
-    id: varchar('id', { length: 36 }).primaryKey().$defaultFn(() => crypto.randomUUID()),
-    outletId: varchar('outlet_id', { length: 36 }).notNull(),
-    sku: varchar('sku', { length: 50 }),
-    name: varchar('name', { length: 100 }).notNull(),
-    unit: varchar('unit', { length: 20 }).notNull(),
-    purchasePrice: decimal('purchase_price', { precision: 15, scale: 2 }).notNull(),
-    stockQty: decimal('stock_qty', { precision: 15, scale: 3 }).default('0'),
-    minStock: decimal('min_stock', { precision: 15, scale: 3 }).default('0'),
-    supplierId: varchar('supplier_id', { length: 36 }),
-    imageUrl: varchar('image_url', { length: 500 }),
-    isActive: boolean('is_active').default(true),
-    createdAt: timestamp('created_at').defaultNow(),
-    updatedAt: timestamp('updated_at').defaultNow(),
+export const rawMaterials = sqliteTable('raw_materials', {
+    id: text('id').primaryKey().$defaultFn(() => crypto.randomUUID()),
+    outletId: text('outlet_id').notNull(),
+    sku: text('sku'),
+    name: text('name').notNull(),
+    unit: text('unit').notNull(),
+    purchasePrice: real('purchase_price').notNull(),
+    stockQty: real('stock_qty').default(0),
+    minStock: real('min_stock').default(0),
+    supplierId: text('supplier_id'),
+    imageUrl: text('image_url'),
+    isActive: integer('is_active', { mode: 'boolean' }).default(true),
+    createdAt: integer('created_at', { mode: 'timestamp' }).$defaultFn(() => new Date()),
+    updatedAt: integer('updated_at', { mode: 'timestamp' }).$defaultFn(() => new Date()),
 });
 
 export const rawMaterialsRelations = relations(rawMaterials, ({ one, many }) => ({
@@ -32,23 +32,23 @@ export const rawMaterialsRelations = relations(rawMaterials, ({ one, many }) => 
 // PRODUCTS (Produk Jadi)
 // ===============================
 
-export const products = mysqlTable('products', {
-    id: varchar('id', { length: 36 }).primaryKey().$defaultFn(() => crypto.randomUUID()),
-    outletId: varchar('outlet_id', { length: 36 }).notNull(),
-    sku: varchar('sku', { length: 50 }),
-    name: varchar('name', { length: 100 }).notNull(),
+export const products = sqliteTable('products', {
+    id: text('id').primaryKey().$defaultFn(() => crypto.randomUUID()),
+    outletId: text('outlet_id').notNull(),
+    sku: text('sku'),
+    name: text('name').notNull(),
     description: text('description'),
-    categoryId: varchar('category_id', { length: 36 }),
-    brandId: varchar('brand_id', { length: 36 }),
-    basePrice: decimal('base_price', { precision: 15, scale: 2 }).notNull(),
-    costPrice: decimal('cost_price', { precision: 15, scale: 2 }),
-    stockQty: decimal('stock_qty', { precision: 15, scale: 3 }).default('0'),
-    trackInventory: boolean('track_inventory').default(true),
-    hasRecipe: boolean('has_recipe').default(false),
-    imageUrl: varchar('image_url', { length: 500 }),
-    isActive: boolean('is_active').default(true),
-    createdAt: timestamp('created_at').defaultNow(),
-    updatedAt: timestamp('updated_at').defaultNow(),
+    categoryId: text('category_id'),
+    brandId: text('brand_id'),
+    basePrice: real('base_price').notNull(),
+    costPrice: real('cost_price'),
+    stockQty: real('stock_qty').default(0),
+    trackInventory: integer('track_inventory', { mode: 'boolean' }).default(true),
+    hasRecipe: integer('has_recipe', { mode: 'boolean' }).default(false),
+    imageUrl: text('image_url'),
+    isActive: integer('is_active', { mode: 'boolean' }).default(true),
+    createdAt: integer('created_at', { mode: 'timestamp' }).$defaultFn(() => new Date()),
+    updatedAt: integer('updated_at', { mode: 'timestamp' }).$defaultFn(() => new Date()),
 });
 
 export const productsRelations = relations(products, ({ one, many }) => ({
@@ -64,12 +64,12 @@ export const productsRelations = relations(products, ({ one, many }) => ({
 // RECIPES (Resep Produksi / BOM)
 // ===============================
 
-export const recipes = mysqlTable('recipes', {
-    id: varchar('id', { length: 36 }).primaryKey().$defaultFn(() => crypto.randomUUID()),
-    productId: varchar('product_id', { length: 36 }).notNull(),
-    rawMaterialId: varchar('raw_material_id', { length: 36 }).notNull(),
-    quantity: decimal('quantity', { precision: 15, scale: 4 }).notNull(),
-    unit: varchar('unit', { length: 20 }),
+export const recipes = sqliteTable('recipes', {
+    id: text('id').primaryKey().$defaultFn(() => crypto.randomUUID()),
+    productId: text('product_id').notNull(),
+    rawMaterialId: text('raw_material_id').notNull(),
+    quantity: real('quantity').notNull(),
+    unit: text('unit'),
     notes: text('notes'),
 });
 
@@ -82,19 +82,19 @@ export const recipesRelations = relations(recipes, ({ one }) => ({
 // BUNDLES (Paket Promo)
 // ===============================
 
-export const bundles = mysqlTable('bundles', {
-    id: varchar('id', { length: 36 }).primaryKey().$defaultFn(() => crypto.randomUUID()),
-    outletId: varchar('outlet_id', { length: 36 }).notNull(),
-    name: varchar('name', { length: 100 }).notNull(),
+export const bundles = sqliteTable('bundles', {
+    id: text('id').primaryKey().$defaultFn(() => crypto.randomUUID()),
+    outletId: text('outlet_id').notNull(),
+    name: text('name').notNull(),
     description: text('description'),
-    bundlePrice: decimal('bundle_price', { precision: 15, scale: 2 }).notNull(),
-    originalPrice: decimal('original_price', { precision: 15, scale: 2 }),
-    savings: decimal('savings', { precision: 15, scale: 2 }),
-    startDate: timestamp('start_date'),
-    endDate: timestamp('end_date'),
-    isActive: boolean('is_active').default(true),
-    imageUrl: varchar('image_url', { length: 500 }),
-    createdAt: timestamp('created_at').defaultNow(),
+    bundlePrice: real('bundle_price').notNull(),
+    originalPrice: real('original_price'),
+    savings: real('savings'),
+    startDate: integer('start_date', { mode: 'timestamp' }),
+    endDate: integer('end_date', { mode: 'timestamp' }),
+    isActive: integer('is_active', { mode: 'boolean' }).default(true),
+    imageUrl: text('image_url'),
+    createdAt: integer('created_at', { mode: 'timestamp' }).$defaultFn(() => new Date()),
 });
 
 export const bundlesRelations = relations(bundles, ({ one, many }) => ({
@@ -102,11 +102,11 @@ export const bundlesRelations = relations(bundles, ({ one, many }) => ({
     items: many(bundleItems),
 }));
 
-export const bundleItems = mysqlTable('bundle_items', {
-    id: varchar('id', { length: 36 }).primaryKey().$defaultFn(() => crypto.randomUUID()),
-    bundleId: varchar('bundle_id', { length: 36 }).notNull(),
-    productId: varchar('product_id', { length: 36 }).notNull(),
-    quantity: int('quantity').notNull().default(1),
+export const bundleItems = sqliteTable('bundle_items', {
+    id: text('id').primaryKey().$defaultFn(() => crypto.randomUUID()),
+    bundleId: text('bundle_id').notNull(),
+    productId: text('product_id').notNull(),
+    quantity: integer('quantity').notNull().default(1),
 });
 
 export const bundleItemsRelations = relations(bundleItems, ({ one }) => ({
@@ -118,16 +118,16 @@ export const bundleItemsRelations = relations(bundleItems, ({ one }) => ({
 // PRICE LEVELS (Multi-Level Pricing)
 // ===============================
 
-export const priceLevels = mysqlTable('price_levels', {
-    id: varchar('id', { length: 36 }).primaryKey().$defaultFn(() => crypto.randomUUID()),
-    outletId: varchar('outlet_id', { length: 36 }).notNull(),
-    name: varchar('name', { length: 50 }).notNull(),
-    levelOrder: int('level_order').notNull(),
-    minPoints: int('min_points').default(0),
-    discountPct: decimal('discount_pct', { precision: 5, scale: 2 }).default('0'),
+export const priceLevels = sqliteTable('price_levels', {
+    id: text('id').primaryKey().$defaultFn(() => crypto.randomUUID()),
+    outletId: text('outlet_id').notNull(),
+    name: text('name').notNull(),
+    levelOrder: integer('level_order').notNull(),
+    minPoints: integer('min_points').default(0),
+    discountPct: real('discount_pct').default(0),
     description: text('description'),
-    color: varchar('color', { length: 7 }),
-    createdAt: timestamp('created_at').defaultNow(),
+    color: text('color'),
+    createdAt: integer('created_at', { mode: 'timestamp' }).$defaultFn(() => new Date()),
 });
 
 export const priceLevelsRelations = relations(priceLevels, ({ one, many }) => ({
@@ -139,11 +139,11 @@ export const priceLevelsRelations = relations(priceLevels, ({ one, many }) => ({
 // PRODUCT PRICES PER LEVEL
 // ===============================
 
-export const productPrices = mysqlTable('product_prices', {
-    id: varchar('id', { length: 36 }).primaryKey().$defaultFn(() => crypto.randomUUID()),
-    productId: varchar('product_id', { length: 36 }).notNull(),
-    levelId: varchar('level_id', { length: 36 }).notNull(),
-    price: decimal('price', { precision: 15, scale: 2 }).notNull(),
+export const productPrices = sqliteTable('product_prices', {
+    id: text('id').primaryKey().$defaultFn(() => crypto.randomUUID()),
+    productId: text('product_id').notNull(),
+    levelId: text('level_id').notNull(),
+    price: real('price').notNull(),
 });
 
 export const productPricesRelations = relations(productPrices, ({ one }) => ({

@@ -1,28 +1,19 @@
-import { mysqlTable, varchar, text, timestamp, boolean, decimal, int, json, mysqlEnum } from 'drizzle-orm/mysql-core';
-import { relations } from 'drizzle-orm';
-
-// ===============================
-// ENUMS
-// ===============================
-
-export const userRoleEnum = mysqlEnum('role', ['owner', 'admin', 'staff']);
-export const accountTypeEnum = mysqlEnum('account_type', ['asset', 'liability', 'equity', 'revenue', 'expense']);
-export const paymentStatusEnum = mysqlEnum('payment_status', ['pending', 'paid', 'refunded']);
-export const reportTypeEnum = mysqlEnum('report_type', ['balance_sheet', 'profit_loss']);
+import { sqliteTable, text, integer, real } from 'drizzle-orm/sqlite-core';
+import { relations, sql } from 'drizzle-orm';
 
 // ===============================
 // USERS & AUTHENTICATION
 // ===============================
 
-export const users = mysqlTable('users', {
-    id: varchar('id', { length: 36 }).primaryKey().$defaultFn(() => crypto.randomUUID()),
-    email: varchar('email', { length: 255 }).unique().notNull(),
-    phone: varchar('phone', { length: 20 }),
-    passwordHash: varchar('password_hash', { length: 255 }).notNull(),
-    name: varchar('name', { length: 100 }),
-    role: mysqlEnum('role', ['owner', 'admin', 'staff']).default('owner'),
-    createdAt: timestamp('created_at').defaultNow(),
-    updatedAt: timestamp('updated_at').defaultNow(),
+export const users = sqliteTable('users', {
+    id: text('id').primaryKey().$defaultFn(() => crypto.randomUUID()),
+    email: text('email').unique().notNull(),
+    phone: text('phone'),
+    passwordHash: text('password_hash').notNull(),
+    name: text('name'),
+    role: text('role', { enum: ['owner', 'admin', 'staff'] }).default('owner'),
+    createdAt: integer('created_at', { mode: 'timestamp' }).$defaultFn(() => new Date()),
+    updatedAt: integer('updated_at', { mode: 'timestamp' }).$defaultFn(() => new Date()),
 });
 
 export const usersRelations = relations(users, ({ many }) => ({
@@ -33,15 +24,15 @@ export const usersRelations = relations(users, ({ many }) => ({
 // OUTLETS (Multi-Outlet Support)
 // ===============================
 
-export const outlets = mysqlTable('outlets', {
-    id: varchar('id', { length: 36 }).primaryKey().$defaultFn(() => crypto.randomUUID()),
-    ownerId: varchar('owner_id', { length: 36 }).notNull(),
-    name: varchar('name', { length: 100 }).notNull(),
+export const outlets = sqliteTable('outlets', {
+    id: text('id').primaryKey().$defaultFn(() => crypto.randomUUID()),
+    ownerId: text('owner_id').notNull(),
+    name: text('name').notNull(),
     address: text('address'),
-    phone: varchar('phone', { length: 20 }),
-    settings: json('settings').default({}),
-    createdAt: timestamp('created_at').defaultNow(),
-    updatedAt: timestamp('updated_at').defaultNow(),
+    phone: text('phone'),
+    settings: text('settings', { mode: 'json' }).default('{}'),
+    createdAt: integer('created_at', { mode: 'timestamp' }).$defaultFn(() => new Date()),
+    updatedAt: integer('updated_at', { mode: 'timestamp' }).$defaultFn(() => new Date()),
 });
 
 export const outletsRelations = relations(outlets, ({ one, many }) => ({
@@ -55,16 +46,16 @@ export const outletsRelations = relations(outlets, ({ one, many }) => ({
 // EMPLOYEES
 // ===============================
 
-export const employees = mysqlTable('employees', {
-    id: varchar('id', { length: 36 }).primaryKey().$defaultFn(() => crypto.randomUUID()),
-    outletId: varchar('outlet_id', { length: 36 }).notNull(),
-    name: varchar('name', { length: 100 }).notNull(),
-    email: varchar('email', { length: 255 }),
-    pinCode: varchar('pin_code', { length: 6 }),
-    role: varchar('role', { length: 50 }),
-    commissionPct: decimal('commission_pct', { precision: 5, scale: 2 }).default('0'),
-    isActive: boolean('is_active').default(true),
-    createdAt: timestamp('created_at').defaultNow(),
+export const employees = sqliteTable('employees', {
+    id: text('id').primaryKey().$defaultFn(() => crypto.randomUUID()),
+    outletId: text('outlet_id').notNull(),
+    name: text('name').notNull(),
+    email: text('email'),
+    pinCode: text('pin_code'),
+    role: text('role'),
+    commissionPct: real('commission_pct').default(0),
+    isActive: integer('is_active', { mode: 'boolean' }).default(true),
+    createdAt: integer('created_at', { mode: 'timestamp' }).$defaultFn(() => new Date()),
 });
 
 export const employeesRelations = relations(employees, ({ one }) => ({
@@ -75,34 +66,34 @@ export const employeesRelations = relations(employees, ({ one }) => ({
 // CATEGORIES & BRANDS
 // ===============================
 
-export const categories = mysqlTable('categories', {
-    id: varchar('id', { length: 36 }).primaryKey().$defaultFn(() => crypto.randomUUID()),
-    outletId: varchar('outlet_id', { length: 36 }).notNull(),
-    name: varchar('name', { length: 100 }).notNull(),
-    parentId: varchar('parent_id', { length: 36 }),
-    sortOrder: int('sort_order').default(0),
-    createdAt: timestamp('created_at').defaultNow(),
+export const categories = sqliteTable('categories', {
+    id: text('id').primaryKey().$defaultFn(() => crypto.randomUUID()),
+    outletId: text('outlet_id').notNull(),
+    name: text('name').notNull(),
+    parentId: text('parent_id'),
+    sortOrder: integer('sort_order').default(0),
+    createdAt: integer('created_at', { mode: 'timestamp' }).$defaultFn(() => new Date()),
 });
 
-export const brands = mysqlTable('brands', {
-    id: varchar('id', { length: 36 }).primaryKey().$defaultFn(() => crypto.randomUUID()),
-    outletId: varchar('outlet_id', { length: 36 }).notNull(),
-    name: varchar('name', { length: 100 }).notNull(),
-    logoUrl: varchar('logo_url', { length: 500 }),
-    createdAt: timestamp('created_at').defaultNow(),
+export const brands = sqliteTable('brands', {
+    id: text('id').primaryKey().$defaultFn(() => crypto.randomUUID()),
+    outletId: text('outlet_id').notNull(),
+    name: text('name').notNull(),
+    logoUrl: text('logo_url'),
+    createdAt: integer('created_at', { mode: 'timestamp' }).$defaultFn(() => new Date()),
 });
 
 // ===============================
 // SUPPLIERS
 // ===============================
 
-export const suppliers = mysqlTable('suppliers', {
-    id: varchar('id', { length: 36 }).primaryKey().$defaultFn(() => crypto.randomUUID()),
-    outletId: varchar('outlet_id', { length: 36 }).notNull(),
-    name: varchar('name', { length: 100 }).notNull(),
-    contact: varchar('contact', { length: 100 }),
-    phone: varchar('phone', { length: 20 }),
-    email: varchar('email', { length: 255 }),
+export const suppliers = sqliteTable('suppliers', {
+    id: text('id').primaryKey().$defaultFn(() => crypto.randomUUID()),
+    outletId: text('outlet_id').notNull(),
+    name: text('name').notNull(),
+    contact: text('contact'),
+    phone: text('phone'),
+    email: text('email'),
     address: text('address'),
-    createdAt: timestamp('created_at').defaultNow(),
+    createdAt: integer('created_at', { mode: 'timestamp' }).$defaultFn(() => new Date()),
 });
